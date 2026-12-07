@@ -5,26 +5,37 @@ Lightweight sidecar and single-file Firedancer `v26.11.1` patch ([`firedancer/ha
 - **How it works:** The patch modifies only `src/disco/dedup/fd_dedup_tile.c` to mirror verified non-vote, non-bundle, non-`txsend` transactions (legacy, v0, and 4096-byte v1 / SIMD-0385) into a lock-free shared-memory ring (`/dev/shm/haqq-fd-tpu`). The sidecar streams them immediately to `partner-txn-router` (`0` ms delay, optional `REVSHARE_ADDRESS` metadata).
 - **Fail-safe hold:** While connected to `partner-txn-router`, Firedancer holds mirrored transactions for `PACKET_DELAY_MS` (default `30` ms) before releasing them to `resolv`/`pack`. On clean shutdown, or as soon as the sidecar detects a router disconnect (up to ~15 s for a connection that drops silently), the hold drops to `0` ms; if the sidecar crashes (`SIGKILL`), Firedancer automatically reverts to `0` ms bypass after 2 seconds.
 - **Zero Firedancer config changes:** No `config.toml`, topology, or seccomp edits are needed. Votes, Jito bundles, `txsend` traffic, and duplicates are never held or mirrored.
+- **Stock behaviour until connected:** Until the sidecar is running and connected, the patched Firedancer behaves exactly like stock Firedancer: nothing is mirrored and nothing is held.
 
 ## Prerequisites
 
-- **Linux x86_64** running **Firedancer `v26.11.1`**.
-- `solana-keygen` installed for initial keypair generation.
-- `haqq-partner-relayer-firedancer` must run as **Firedancer's configured user** (or a member of its primary group) to access `/dev/shm/haqq-fd-tpu` (`0660`).
+- **Linux x86_64** running **Firedancer `v26.11.1`**. The patch is for that exact version: re-apply it each time you upgrade Firedancer, and check with HAQQ before using it on another version.
+- `solana-keygen`, or Firedancer's own `firedancer keys` command (the setup script uses whichever it finds).
+- To build the sidecar: Rust via [rustup](https://rustup.rs) (the pinned `1.98.1` toolchain installs automatically) and `sudo apt install -y protobuf-compiler clang make`.
+- The sidecar must run as **Firedancer's configured user** (the `user = "..."` line in your Firedancer `config.toml`), or a member of its primary group, to access `/dev/shm/haqq-fd-tpu` (`0660`).
 
 ## Quick Start
 
-### 1. Patch and build Firedancer (`v26.11.1`)
+### 1. Get this repo and Firedancer `v26.11.1` side by side
 
 ```shell
+git clone https://github.com/HAQQ-Studios/haqq-partner-relayer-firedancer.git
 git clone --branch v26.11.1 --depth 1 https://github.com/firedancer-io/firedancer.git
-cd firedancer
-git apply /path/to/haqq-partner-relayer-firedancer/firedancer/haqq-tpu-hold.patch
-./deps.sh
-make -j firedancer   # binary: ./build/firedancer
 ```
 
-Restart Firedancer and verify its logs include:
+### 2. Patch and build Firedancer
+
+```shell
+cd firedancer
+git apply ../haqq-partner-relayer-firedancer/firedancer/haqq-tpu-hold.patch
+./deps.sh
+make -j firedancer   # binary: ./build/firedancer
+sudo ./build/firedancer configure init hugetlbfs --config <your-config.toml>
+```
+
+The patch adds ~20 MiB to the `dedup` tile; the `configure` step reserves the extra huge pages.
+
+Point your Firedancer service at the new `build/firedancer` (or copy it over your current binary) and restart Firedancer as you normally would. Its log should include:
 
 ```text
 haqq_shm: initialized /dev/shm/haqq-fd-tpu (epoch=2, capacity=4096)
@@ -32,19 +43,20 @@ haqq_shm: initialized /dev/shm/haqq-fd-tpu (epoch=2, capacity=4096)
 
 `epoch=2` is the first start; the number goes up by 2 on each Firedancer restart.
 
-> `dedup`'s scratch footprint increases by ~21 MiB for the 4096-entry hold ring; re-run `sudo ./build/firedancer configure init hugetlbfs --config <your-config.toml>` so the extra huge pages are reserved.
+### 3. Generate the sidecar keypair and config
 
-### 2. Generate identity keypair and config
-
-No RSA keys are needed for Firedancer — only a Solana Ed25519 keypair:
+No RSA keys are needed for Firedancer, only a Solana Ed25519 keypair:
 
 ```shell
+cd ../haqq-partner-relayer-firedancer
 ./scripts/init-partner-router-config.sh
+# without solana-keygen, and firedancer not on PATH:
+# FIREDANCER_BIN=../firedancer/build/firedancer ./scripts/init-partner-router-config.sh
 ```
 
 Send the printed `relayer_pubkey` to HAQQ to get allowlisted and receive your assigned `PARTNER_ROUTER_URL`.
 
-### 3. Edit `config/firedancer.env`
+### 4. Edit `config/firedancer.env`
 
 ```shell
 PARTNER_ROUTER_URL=https://<assigned-router-host>:443
@@ -57,27 +69,27 @@ REVSHARE_ADDRESS=<your-solana-wallet-pubkey>
 
 No inbound firewall ports are needed; the sidecar only opens outbound gRPC connections to `PARTNER_ROUTER_URL`.
 
-### 4. Start the sidecar
+### 5. Build and start the sidecar
 
 Run exactly one copy (systemd **or** Docker, not both): two sidecars would fight over the hold delay.
 
-**Option A — Prebuilt release tarball + systemd (recommended)**
+**Option A: systemd (recommended)**
 
-The unit defaults to `User=sol` / `Group=sol`. If your Firedancer `config.toml` sets a different `user`, edit `User=`/`Group=` in `packaging/systemd/haqq-partner-relayer-firedancer.service` and adjust the `chown` user below to match:
+The unit runs as `sol`. If your Firedancer `config.toml` sets a different `user`, change `User=`/`Group=` in `packaging/systemd/haqq-partner-relayer-firedancer.service` and the `sol:sol` below to match.
 
 ```shell
+make build
 sudo install -d -m 0750 /etc/haqq-partner-relayer/solana
 sudo install -m 0600 config/firedancer.env /etc/haqq-partner-relayer/firedancer.env
 sudo install -m 0600 config/solana/id.json /etc/haqq-partner-relayer/solana/id.json
 sudo chown -R sol:sol /etc/haqq-partner-relayer
-# Use bin/haqq-partner-relayer-firedancer from the release tarball (or target/release/... if built from source)
-sudo install -m 0755 bin/haqq-partner-relayer-firedancer /usr/local/bin/
+sudo install -m 0755 target/release/haqq-partner-relayer-firedancer /usr/local/bin/
 sudo install -m 0644 packaging/systemd/haqq-partner-relayer-firedancer.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now haqq-partner-relayer-firedancer
 ```
 
-**Option B — Docker Compose (Linux)**
+**Option B: Docker Compose (Linux)**
 
 `docker-compose.yaml` already sets `network_mode: host`, `ipc: host`, and `/dev/shm:/dev/shm`:
 
@@ -85,7 +97,7 @@ sudo systemctl enable --now haqq-partner-relayer-firedancer
 docker compose up -d --build
 ```
 
-**Option C — From source** (requires Rust `1.98.1`, `protoc`, `clang`, `make`)
+**Option C: foreground, for a quick test**
 
 Run as Firedancer's configured user:
 
