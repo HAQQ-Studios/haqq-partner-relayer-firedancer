@@ -1,0 +1,17 @@
+services:
+  haqq-partner-relayer-firedancer:
+    image: ${ORG:-haqq}/haqq-partner-relayer-firedancer:${TAG:-local}
+    container_name: haqq-partner-relayer-firedancer
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - ./config/firedancer.env
+    environment:
+      - KEYPAIR_PATH=/etc/solana/id.json
+    restart: on-failure
+    network_mode: host
+    ipc: host
+    volumes:
+      - ./config/solana:/etc/solana:ro
+      - /dev/shm:/dev/shm

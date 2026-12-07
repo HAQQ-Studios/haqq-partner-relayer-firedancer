@@ -1,0 +1,40 @@
+[package]
+name = "haqq-partner-relayer-firedancer"
+description = "HAQQ partner transaction router relayer (Firedancer)"
+version = { workspace = true }
+authors = { workspace = true }
+homepage = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+publish = false
+
+[dependencies]
+axum = { workspace = true }
+bytes = { workspace = true }
+clap = { workspace = true }
+env_logger = { workspace = true }
+hostname = { workspace = true }
+jito-block-engine = { workspace = true }
+jito-core = { workspace = true }
+libc = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+solana-keypair = { workspace = true }
+solana-metrics = { workspace = true }
+solana-perf = { workspace = true }
+solana-pubkey = { workspace = true }
+solana-signer = { workspace = true }
+tikv-jemallocator = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+jito-protos = { workspace = true }
+prost-types = { workspace = true }
+solana-hash = { workspace = true }
+solana-instruction = { workspace = true }
+solana-message = { workspace = true }
+solana-signature = { workspace = true }
+solana-transaction = { workspace = true }
+tokio-stream = { workspace = true }
+tonic = { workspace = true }
+wincode = { workspace = true }

@@ -1,0 +1,27 @@
+[Unit]
+Description=HAQQ Partner Relayer (Firedancer)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+# Must match Firedancer's configured user (or a member of its primary group)
+# to read/write /dev/shm/haqq-fd-tpu (mode 0660).
+User=sol
+Group=sol
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=15
+LimitNOFILE=65536
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/dev/shm
+Environment=RUST_LOG=info
+EnvironmentFile=/etc/haqq-partner-relayer/firedancer.env
+ExecStart=/usr/local/bin/haqq-partner-relayer-firedancer \
+  --keypair-path=/etc/haqq-partner-relayer/solana/id.json
+
+[Install]
+WantedBy=multi-user.target

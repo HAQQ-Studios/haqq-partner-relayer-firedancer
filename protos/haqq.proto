@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package haqq;
+
+import "google/protobuf/empty.proto";
+
+message Packet {
+  bytes data = 1;
+  optional Meta meta = 2;
+  optional string revshare_address = 3;
+}
+
+message Meta {
+  uint64 size = 1;
+  string addr = 2;
+  uint32 port = 3;
+}
+
+message PacketBatch {
+  repeated Packet packets = 1;
+}
+
+message PacketBatchEntry {
+  PacketBatch batch = 1;
+  uint64 expiry_ms = 2;
+}
+
+message PacketBatchUpdate {
+  repeated PacketBatchEntry batches = 1;
+}
+
+service HaqqRelayer {
+  rpc CreateStream (stream PacketBatchUpdate) returns (google.protobuf.Empty) {}
+}

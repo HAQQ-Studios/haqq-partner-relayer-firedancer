@@ -1,0 +1,9 @@
+HAQQ Partner Relayer (Firedancer)
+
+The partner-router gRPC client is derived from the Jito Foundation Transaction
+Relayer (https://github.com/jito-foundation/jito-relayer), licensed under
+Apache-2.0.
+
+HAQQ added the Firedancer v26.11.1 dedup SHM mirror/hold patch, lock-free SHM
+sidecar, Solana v1 transaction (SIMD-0385) decoding, vote filtering, and
+optional revshare metadata.

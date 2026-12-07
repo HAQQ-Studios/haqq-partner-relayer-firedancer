@@ -1,0 +1,53 @@
+[workspace]
+members = [
+    "block_engine",
+    "core",
+    "firedancer-relayer",
+    "jito-protos",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.4.2"
+authors = ["HAQQ", "Jito Network <support@jito.network>"]
+repository = "https://github.com/HAQQ-Studios/haqq-partner-relayer-firedancer"
+homepage = "https://github.com/HAQQ-Studios/haqq-partner-relayer-firedancer"
+license = "Apache-2.0"
+edition = "2021"
+
+[workspace.dependencies]
+axum = "0.5.17"
+bytes = "1.4.0"
+cached = "0.42.0"
+clap = { version = "4", features = ["derive", "env"] }
+env_logger = "0.9"
+hostname = "0.3"
+jito-block-engine = { path = "block_engine", version = "=0.4.2" }
+jito-core = { path = "core", version = "=0.4.2" }
+jito-protos = { path = "jito-protos", version = "=0.4.2" }
+libc = "0.2"
+log = "0.4.17"
+prost = "0.12.1"
+prost-types = "0.12.1"
+protobuf-src = "1.1.0"
+serde = { version = "1.0.160", features = ["derive"] }
+solana-hash = { version = "4.6.0", features = ["atomic"] }
+solana-instruction = "4.0.0"
+solana-keypair = "4.0.0"
+solana-message = "5.0.0"
+solana-metrics = { version = "=4.4.2", features = ["agave-unstable-api"] }
+solana-perf = { version = "=4.4.2", features = ["agave-unstable-api"] }
+solana-pubkey = "4.3.0"
+solana-signature = "3.5.2"
+solana-signer = "4.0.0"
+solana-transaction = { version = "5.0.0", features = ["wincode"] }
+thiserror = "1.0.40"
+tikv-jemallocator = "0.6"
+tokio = { version = "1.29.1", features = ["macros", "net", "rt", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-stream = "0.1.12"
+tonic = { version = "0.10.2", features = ["tls", "tls-roots", "tls-webpki-roots"] }
+tonic-build = "0.10.2"
+wincode = "0.6.1"
+
+[profile.release]
+lto = "thin"

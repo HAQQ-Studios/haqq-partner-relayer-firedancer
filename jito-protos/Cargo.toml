@@ -1,0 +1,19 @@
+[package]
+name = "jito-protos"
+description = "Partner relayer protobuf definitions"
+version = { workspace = true }
+authors = { workspace = true }
+homepage = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+publish = false
+
+[dependencies]
+prost = { workspace = true }
+prost-types = { workspace = true }
+solana-perf = { workspace = true }
+tonic = { workspace = true }
+
+[build-dependencies]
+protobuf-src = { workspace = true }
+tonic-build = { workspace = true }

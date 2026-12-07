@@ -1,0 +1,8 @@
+.git
+target
+dist
+.env
+.env.*
+config/*.env
+!config/*.env.example
+config/solana/*

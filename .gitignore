@@ -1,0 +1,6 @@
+/target
+/dist
+
+# Local runtime secrets created by scripts/init-partner-router-config.sh
+/config/firedancer.env
+/config/solana/*.json
